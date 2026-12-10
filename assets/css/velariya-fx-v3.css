@@ -392,5 +392,48 @@ html { overflow-x: hidden; }
 .review-bg[data-src*="otz-numerologiya"] { object-position: 40% 50%; }
 .review-bg[data-src*="otz-kanal."] { object-position: 50% 50%; }
 .price-card .price-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; opacity: .18; filter: saturate(.7); z-index: 0; pointer-events: none; }
-.price-card > *:not(.price-bg):not(.price-glow) { position: relative; z-index: 1; }
+.price-card > *:not(.price-bg):not(.price-glow):not(.price-phone) { position: relative; z-index: 1; }
 .topic-video[data-src*="stock/dengi"] { object-position: 62% 50%; }
+
+/* «Стоимость»: анимация оплаты счёта в приложении (нейтральное приложение, без бренда банка), правка 11.12 */
+.price-phone { position: absolute; right: 7%; top: 50%; width: 220px; aspect-ratio: 9 / 18.5; transform: translateY(-50%) rotate(-6deg); z-index: 0;
+  opacity: .34; pointer-events: none; border-radius: 34px; padding: 9px; background: linear-gradient(160deg, #3a2a24, #140e0c);
+  box-shadow: 0 0 0 1px rgba(212, 180, 131, .45), 0 40px 80px -30px rgba(0, 0, 0, .8); font-family: var(--font-body); }
+.pp-screen { position: relative; height: 100%; border-radius: 26px; overflow: hidden; background: linear-gradient(180deg, #f6efe6, #efe4d6); color: #2a1d18; }
+.pp-top { display: flex; justify-content: space-between; padding: 10px 16px 0; font-size: 10px; font-weight: 600; color: #5b4a42; }
+.pp-dots { letter-spacing: 1px; font-size: 6px; }
+.pp-stage { position: absolute; inset: 28px 0 0; }
+.pp-bill, .pp-done { position: absolute; inset: 0; padding: 14px 16px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pp-bill p, .pp-done p { margin: 0; }
+.pp-label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #8a7368; }
+.pp-avatar { margin: 16px 0 8px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 500 22px/1 var(--font-display);
+  color: #fff; background: linear-gradient(135deg, #D4B483, #B07F70); }
+.pp-name { font-size: 15px; font-weight: 600; }
+.pp-phone { margin-top: 2px !important; font-size: 11.5px; color: #6d5a51; }
+.pp-for { margin-top: 14px !important; font-size: 10.5px; color: #8a7368; }
+.pp-sum { margin-top: 6px !important; font: 500 30px/1.1 var(--font-display); color: #2a1d18; }
+.pp-btn { position: relative; overflow: hidden; margin-top: auto; margin-bottom: 18px; width: 100%; padding: 11px 0; border-radius: 14px; font-size: 12px; font-weight: 600; color: #fff;
+  background: linear-gradient(135deg, #C98A7B, #A86A5C); box-shadow: 0 10px 18px -10px rgba(168, 106, 92, .9); animation: ppPress 8s infinite; }
+.pp-tap { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: rgba(255,255,255,.7); transform: scale(0); opacity: 0; animation: ppTap 8s infinite; }
+.pp-bill { animation: ppBill 8s infinite; }
+.pp-done { justify-content: center; opacity: 0; animation: ppDone 8s infinite; }
+.pp-check { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #8fc79a, #4f9a63); box-shadow: 0 12px 26px -12px rgba(79,154,99,.9); }
+.pp-check svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: ppCheck 8s infinite; }
+.pp-ok { margin-top: 14px !important; font-size: 16px; font-weight: 600; }
+.pp-sum2 { margin-top: 4px !important; font: 500 24px/1.1 var(--font-display); }
+.pp-to { margin-top: 4px !important; font-size: 11.5px; color: #6d5a51; }
+.pp-msg { margin-top: 18px !important; font-size: 10.5px; line-height: 1.4; color: #8a7368; padding: 0 6px; }
+@keyframes ppPress { 0%, 40% { transform: scale(1); } 44% { transform: scale(.95); } 48%, 100% { transform: scale(1); } }
+@keyframes ppTap { 0%, 41% { transform: scale(0); opacity: 0; } 43% { opacity: .9; transform: scale(1); } 52% { transform: scale(14); opacity: 0; } 100% { opacity: 0; } }
+@keyframes ppBill { 0%, 50% { opacity: 1; transform: none; } 56%, 94% { opacity: 0; transform: translateY(-10px); } 100% { opacity: 1; transform: none; } }
+@keyframes ppDone { 0%, 52% { opacity: 0; transform: scale(.94); } 58%, 92% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+@keyframes ppCheck { 0%, 56% { stroke-dashoffset: 24; } 64%, 100% { stroke-dashoffset: 0; } }
+@media (max-width: 960px) { .price-phone { right: 4%; width: 180px; opacity: .22; } }
+@media (max-width: 720px) { .price-phone { right: -20px; top: 120px; transform: rotate(-6deg); width: 150px; opacity: .18; } }
+@media (prefers-reduced-motion: reduce) { .price-phone * { animation: none !important; } }
+/* телефон оплаты: отдельной колонкой справа, не под текстом */
+.price-phone { opacity: .82; right: 56px; top: 54%; width: 210px; }
+@media (min-width: 1101px) { .price-card .price-cols, .price-card .price-note, .price-card .price-divider { margin-right: 270px; } }
+@media (max-width: 1100px) {
+  .price-phone { position: relative; right: auto; top: auto; transform: rotate(-4deg); margin: 34px auto 6px; width: 200px; opacity: .9; }
+}
