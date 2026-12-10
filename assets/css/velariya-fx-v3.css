@@ -310,3 +310,13 @@ html { overflow-x: hidden; }
 }
 @media (max-width: 960px) { .contacts-grid.channels-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .reviews-head { flex-wrap: wrap; align-items: flex-start; } .reviews-head > div:first-child { min-width: 0; flex: 1 1 100%; } }
+
+/* Пример: вертикальное видео целиком по центру, по бокам размытое продолжение кадра (правка 10.12) */
+.case-video { aspect-ratio: 16 / 8; }
+.case-video .case-video-bg { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover;
+  filter: blur(26px) brightness(.62) saturate(.9); transform: scale(1.05); object-position: 50% 45%; }
+.case-video video { inset: 0 auto 0 50%; width: auto; height: 100%; aspect-ratio: 432 / 820; object-fit: cover; object-position: 50% 50%;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 24%, #000 76%, transparent 100%); }
+@media (hover: hover) and (pointer: fine) { .case-video:hover video { transform: translateX(-50%) scale(1.03); } }
+@media (max-width: 720px) { .case-video { aspect-ratio: 4 / 5; } }
