@@ -1,0 +1,195 @@
+/* =========================================================
+   VELARIYA v3 — раскладка и стиль Juice + наши эффекты (09–10.12.2026)
+   Живое небо и галактика (velariya-sky.js), погружение первого экрана,
+   VELARIYA из 3D-букв, феникс, карты Уэйта, свеча, видео, кнопки-призмы.
+   Всё бесплатно: CSS + SVG + чистый JS.
+   ========================================================= */
+:root {
+  --ease-expo: cubic-bezier(.16, 1, .3, 1);
+  --ease-prism: cubic-bezier(.77, 0, .175, 1);
+}
+
+/* Без горизонтальной прокрутки на телефоне (у Juice туманности и отзывы выходят за край экрана) */
+html { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+
+/* ---------- Живое небо под всем сайтом ---------- */
+#skyCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
+
+/* Плёночное зерно */
+.fx-grain { position: relative; isolation: isolate; }
+.fx-grain::after {
+  content: ""; position: absolute; inset: -50%; z-index: 0; pointer-events: none;
+  opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: fxGrain 1s steps(7) infinite;
+}
+.fx-grain > * { position: relative; z-index: 1; }
+@keyframes fxGrain {
+  0% { transform: translate(0, 0); } 15% { transform: translate(-4%, 3%); } 30% { transform: translate(3%, -5%); }
+  45% { transform: translate(-6%, -2%); } 60% { transform: translate(5%, 4%); } 75% { transform: translate(-2%, 6%); } 100% { transform: translate(2%, -3%); }
+}
+
+/* Мерцающие золотые искры */
+.fx-spark {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%; pointer-events: none; z-index: 4;
+  background: var(--gold-light); box-shadow: 0 0 8px 2px rgba(243, 227, 195, .55);
+  animation: fxTwinkle 1.4s cubic-bezier(.37, 0, .63, 1) infinite alternate;
+}
+@keyframes fxTwinkle { from { opacity: .15; transform: scale(.6); } to { opacity: 1; transform: scale(1.15); } }
+
+/* ---------- Первый экран: погружение в галактику ---------- */
+.hero.hero-stage { position: relative; }
+.hero-stage .hero-pin { position: relative; }
+.hero-layer, .hero-stage .hero-arch { will-change: transform; }
+/* Галактика рисуется на небе внутри арки: свой циферблат Juice прячем, фон арки делаем прозрачнее */
+.hero-stage .zodiac-svg { display: none; }
+.hero-stage .hero-arch { background: radial-gradient(circle at 50% 42%, rgba(201, 138, 123, .08) 0%, rgba(14, 10, 9, .12) 70%, rgba(14, 10, 9, .25) 100%); }
+.hero-stage .hero-arch-glow { opacity: .55; }
+.hero-copy { will-change: opacity, transform; }
+
+.hero-stage.is-pinned { height: 260vh; padding: 0; }
+.hero-stage.is-pinned .hero-pin { position: sticky; top: 0; height: 100vh; display: flex; align-items: center; overflow: hidden; }
+.hero-stage.is-pinned .hero-pin > .container { width: 100%; }
+.hero-stage.is-pinned .scroll-cue { display: none; }
+.hero-stage.is-pinned .hero-arch { height: min(540px, 70vh); }
+
+.hero-final {
+  position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; opacity: 0; pointer-events: none; padding: 0 24px;
+}
+.hero-final-tag {
+  font-family: var(--font-display); font-weight: 500; font-size: clamp(44px, 7vw, 104px); line-height: 1; letter-spacing: .04em; text-transform: uppercase; margin: 0;
+  background: linear-gradient(180deg, var(--gold-light) 0%, var(--gold) 55%, var(--gold-dark) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.hero-final-sub { margin: 18px 0 0; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: var(--milk); }
+
+/* ---------- VELARIYA из 3D-букв: появление и оборот при наведении ---------- */
+.hero-wordmark-wrap { overflow: visible; }
+.hero-title { perspective: 600px; white-space: nowrap; }
+.hero-title.is-split { background: none; -webkit-text-fill-color: initial; }
+.hero-title .ch {
+  display: inline-block; transform-origin: 50% 50% -.3em; backface-visibility: hidden; cursor: default;
+  background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dark) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+}
+.js-motion .hero-title .ch { opacity: 0; transform: rotateX(90deg); animation: fxLetterIn .9s var(--ease-expo) forwards; animation-delay: calc(var(--i) * 60ms + 150ms); }
+@keyframes fxLetterIn { to { opacity: 1; transform: rotateX(0); } }
+.hero-title .ch.is-spinning { animation: fxLetterSpin .9s var(--ease-expo) both !important; opacity: 1; }
+@keyframes fxLetterSpin { from { transform: rotateX(0); } to { transform: rotateX(360deg); } }
+
+/* ---------- Феникс оживает ---------- */
+.phoenix-wrap { position: relative; display: inline-block; line-height: 0; cursor: pointer; }
+.phoenix { width: 100%; height: auto; overflow: visible; transition: filter .4s ease; display: block; }
+.phoenix .phx-part { transform-box: view-box; }
+.phoenix .phx-wing-l { transform-origin: 262px 232px; }
+.phoenix .phx-wing-r { transform-origin: 356px 232px; }
+.phoenix .phx-halo { transform-origin: 320px 120px; }
+.phoenix .phx-fly { transform-origin: 320px 280px; }
+.phoenix.is-alive { filter: sepia(.55) saturate(1.7) brightness(1.12) drop-shadow(0 0 14px rgba(243, 227, 195, .85)); }
+.phx-particle { position: absolute; pointer-events: none; z-index: 20; }
+.phx-particle.spark { width: 4px; height: 4px; border-radius: 50%; background: #F6E2B6; box-shadow: 0 0 8px 2px rgba(243, 227, 195, .8); }
+.phx-particle.feather { width: 6px; height: 14px; border-radius: 50% 50% 50% 50% / 80% 80% 20% 20%; background: linear-gradient(180deg, #F3DDB0, #C98A7B); opacity: .9; }
+.phx-ring { position: absolute; left: 50%; top: 45%; width: 80%; aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(243, 227, 195, .8); pointer-events: none; z-index: 19; }
+.header-logo.phoenix-wrap, .footer-logo.phoenix-wrap { height: auto; }
+.hero-bird.phoenix-wrap { height: auto; }
+.about-bird.phoenix-wrap { height: auto; display: block; }
+
+/* ---------- Карты Уэйта в арке: случайная карта из 78 ---------- */
+.tarot-back { cursor: pointer; perspective: 900px; background: none !important; border: none !important; box-shadow: none !important; padding: 0 !important;
+  transition: transform .7s var(--ease-expo); }
+.tarot-back .tb-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .8s var(--ease-prism); }
+.tarot-back .tb-face { position: absolute; inset: 0; border-radius: 8px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Рубашка — один в один как у Juice */
+.tarot-back .tb-back {
+  background-color: #211714; border: 1px solid rgba(212, 180, 131, .55); box-shadow: 0 14px 32px rgba(14, 10, 9, .65); padding: 7px;
+  background-image: repeating-linear-gradient(45deg, rgba(212, 180, 131, .07) 0px, rgba(212, 180, 131, .07) 1px, transparent 1px, transparent 7px);
+}
+.tarot-back .tb-front { transform: rotateY(180deg); background: #f4ead9; border: 1px solid rgba(243, 227, 195, .9);
+  box-shadow: 0 0 0 1px rgba(212, 180, 131, .5), 0 24px 50px -12px rgba(0, 0, 0, .7), 0 0 40px -6px rgba(243, 227, 195, .55); }
+.tarot-back .tb-front img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tarot-back.is-open { transform: rotate(0deg) scale(1.55) !important; z-index: 9; }
+.tarot-back.is-open .tb-inner { transform: rotateY(180deg); }
+.tarot-back:not(.is-open):hover .tb-inner { transform: rotateY(-12deg); }
+
+/* ---------- Живая свеча слева внизу ---------- */
+.hero-torch { position: absolute; left: clamp(8px, 2.2vw, 40px); bottom: 0; z-index: 2; pointer-events: none; }
+.hero-stage.is-pinned .hero-torch { bottom: 40px; }
+.hero-candle { width: clamp(92px, 8.4vw, 136px); aspect-ratio: 260 / 502; }
+.hero-candle .candle-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.hero-candle .candle-video.is-mp4 { mix-blend-mode: screen; }
+.candle-glow { position: absolute; left: 50%; top: 22%; width: 340%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 170, 90, .22), rgba(255, 140, 60, .06) 45%, transparent 70%); animation: tfGlow 2.3s ease-in-out infinite alternate; }
+@keyframes tfGlow { 0% { opacity: .75; transform: translate(-50%, -50%) scale(.96); } 60% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); } 100% { opacity: .85; transform: translate(-50%, -50%) scale(.99); } }
+
+/* ---------- Карточки тем: видео жизненных ситуаций под текстом ---------- */
+.flip-card-front.has-topic-video { overflow: hidden; }
+.flip-card-front .topic-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; border-radius: inherit; z-index: 0; }
+.flip-card-front .topic-video-tint { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgba(14, 10, 9, .35) 0%, rgba(14, 10, 9, .55) 45%, rgba(14, 10, 9, .88) 100%); }
+.flip-card-front.has-topic-video > div, .flip-card-front.has-topic-video > .topic-hint { position: relative; z-index: 2; }
+.flip-card-front.has-topic-video > .badge-often { z-index: 3; }
+.flip-card-front.has-topic-video .topic-desc { text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+
+/* ---------- «Подход»: окно с видео «Справедливость» ---------- */
+.portrait-video {
+  position: absolute; right: -46px; bottom: -40px; width: 38%; margin: 0; z-index: 4; overflow: hidden; aspect-ratio: 9 / 14;
+  border-radius: 999px 999px 16px 16px; border: 1px solid rgba(212, 180, 131, .6); background: #1e1512;
+  box-shadow: 0 30px 70px -25px rgba(0, 0, 0, .65), 0 0 50px -15px rgba(212, 180, 131, .35);
+}
+.portrait-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portrait-video::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(14, 10, 9, .75)); }
+.portrait-video figcaption { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 2; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 15px; color: var(--milk); }
+
+/* ---------- Пример из практики: видео открывает разбор ---------- */
+.case-video {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 7; margin: 28px 0 0; padding: 0;
+  border: 1px solid rgba(212, 180, 131, .45); border-radius: 22px; overflow: hidden; background: #1e1512; cursor: pointer;
+  box-shadow: var(--shadow-glass);
+}
+.case-video video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transition: transform 1.2s var(--ease-expo); }
+.case-video-tint { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14, 10, 9, .05) 30%, rgba(14, 10, 9, .72)); }
+.case-video-label { position: absolute; left: 24px; bottom: 22px; }
+.case-video-plus { position: relative; display: block; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+  box-shadow: 0 0 0 0 rgba(243, 227, 195, .5); animation: casePulse 3.2s ease-out infinite; transition: transform .45s var(--ease-expo); }
+.case-video-plus::before, .case-video-plus::after { content: ""; position: absolute; left: 50%; top: 50%; background: #fff; border-radius: 2px; transform: translate(-50%, -50%); }
+.case-video-plus::before { width: 14px; height: 2px; } .case-video-plus::after { width: 2px; height: 14px; }
+.case-card.open .case-video-plus { transform: rotate(45deg); animation: none; }
+@keyframes casePulse { 0% { box-shadow: 0 0 0 0 rgba(243, 227, 195, .5); } 70% { box-shadow: 0 0 0 16px rgba(243, 227, 195, 0); } 100% { box-shadow: 0 0 0 0 rgba(243, 227, 195, 0); } }
+@media (hover: hover) and (pointer: fine) { .case-video:hover video { transform: scale(1.03); } }
+.case-video:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Кнопки-призмы: при наведении поворачиваются гранями ---------- */
+.prism { position: relative; perspective: 20rem; background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.prism .prism-sizer { visibility: hidden; display: inline-flex; align-items: center; gap: 8px; }
+.prism .prism-inner { position: absolute; inset: 0; transform-style: preserve-3d; --apo: calc(var(--h, 46px) * .2887);
+  transform: translateZ(calc(-1 * var(--apo))) rotateX(var(--angle, 0deg)); transition: transform 1s var(--ease-expo) var(--delay, 0ms); }
+.prism .face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 40px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 1px solid transparent; }
+.prism .face-0 { transform: rotateX(0deg) translateZ(var(--apo)); }
+.prism .face-1 { transform: rotateX(-120deg) translateZ(var(--apo)); }
+.prism .face-2 { transform: rotateX(-240deg) translateZ(var(--apo)); }
+.btn-primary.prism .face-0 { background: var(--rose); color: var(--milk); box-shadow: var(--glow-rose); }
+.btn-secondary.prism .face-0 { border-color: rgba(212, 180, 131, .45); color: var(--milk); }
+.btn.prism .face-1 { background: var(--gold-light); color: #2B201C; }
+.btn.prism .face-2 { background: #2B201C; color: var(--gold-light); border-color: rgba(212, 180, 131, .6); }
+.header-nav a.prism { padding: 4px 10px; border-radius: 30px; }
+.header-nav a.prism::after { display: none; }
+.header-nav a.prism .face { border-radius: 30px; }
+.header-nav a.prism .face-1 { background: var(--gold-light); color: #2B201C; }
+.header-nav a.prism .face-2 { background: #2B201C; color: var(--gold-light); }
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 960px) {
+  .portrait-video { right: -10px; bottom: -28px; width: 34%; }
+  .hero-candle { width: 50px; }
+  .hero-stage .hero-torch { left: auto; right: 14px; bottom: auto; top: 24px; }
+}
+@media (max-width: 720px) {
+  .portrait-video { right: 0; }
+  .case-video { aspect-ratio: 4 / 5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-grain::after, .fx-spark, .candle-glow, .case-video-plus { animation: none !important; }
+  .prism .prism-inner, .tarot-back .tb-inner { transition: none !important; }
+}
