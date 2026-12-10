@@ -348,3 +348,51 @@
   }, { threshold: .12 });
   o.observe(pr.parentElement);
 })();
+
+/* Отзывы: бесконечная карусель по кругу (правка 10.12).
+   Новые отзывы просто добавляются в #reviewsTrack как <article class="review-card">, точки строятся сами. */
+(function () {
+  var track = document.getElementById('reviewsTrack');
+  if (!track) return;
+  var wrap = track.parentElement, dotsBox = document.getElementById('reviewsDots');
+  var prev = document.getElementById('revPrev'), next = document.getElementById('revNext');
+  var real = [].slice.call(track.children).filter(function (c) { return c.classList.contains('review-card'); });
+  var N = real.length; if (!N) return;
+  var K = Math.min(3, N); // сколько клонов с каждой стороны (макс. карточек на экране)
+  real.slice(-K).forEach(function (c) { var k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.classList.add('is-clone'); track.insertBefore(k, track.firstChild); });
+  real.slice(0, K).forEach(function (c) { var k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.classList.add('is-clone'); track.appendChild(k); });
+  var pos = K, busy = false;
+  if (dotsBox) {
+    dotsBox.innerHTML = '';
+    real.forEach(function (_, i) {
+      var b = document.createElement('button'); b.className = 'review-dot'; b.type = 'button'; b.setAttribute('aria-label', 'Отзыв ' + (i + 1));
+      b.addEventListener('click', function () { go(K + i); });
+      dotsBox.appendChild(b);
+    });
+  }
+  function step() {
+    var c = track.children; return c.length > 1 ? c[1].getBoundingClientRect().left - c[0].getBoundingClientRect().left : c[0].getBoundingClientRect().width;
+  }
+  function place(anim) {
+    track.classList.toggle('no-anim', !anim);
+    track.style.transform = 'translateX(' + (-pos * step()) + 'px)';
+    var r = ((pos - K) % N + N) % N;
+    if (dotsBox) [].forEach.call(dotsBox.children, function (d, i) { d.classList.toggle('active', i === r); });
+  }
+  function go(p) { if (busy) return; busy = true; pos = p; place(true); setTimeout(fix, 480); }
+  function fix() {
+    if (pos >= K + N) pos -= N; else if (pos < K) pos += N;
+    place(false); void track.offsetWidth; busy = false;
+  }
+  if (prev) prev.addEventListener('click', function () { go(pos - 1); });
+  if (next) next.addEventListener('click', function () { go(pos + 1); });
+  // свайп на телефоне
+  var x0 = null;
+  wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  wrap.addEventListener('touchend', function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) go(pos + (dx < 0 ? 1 : -1));
+  });
+  window.addEventListener('resize', function () { place(false); });
+  place(false);
+})();

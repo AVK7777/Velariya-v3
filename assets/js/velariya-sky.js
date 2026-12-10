@@ -215,13 +215,16 @@
       ctx.beginPath(); ctx.moveTo(Math.cos(ang) * rc, Math.sin(ang) * rc); ctx.lineTo(Math.cos(ang) * (rc - l), Math.sin(ang) * (rc - l)); ctx.stroke();
     }
     ctx.fillStyle = 'rgba(233,207,159,' + (.55 * alpha) + ')';
-    ctx.font = '500 ' + Math.max(9 * DPR, R * .075) + 'px "Cormorant Garamond", Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '500 ' + Math.max(9 * DPR, R * .07) + 'px "Cormorant Garamond", Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    // цифры ровно посередине между кольцами rc и rc*1.1: центрируем по реальной высоте букв
+    var mt = ctx.measureText('VIII'), ascT = mt.actualBoundingBoxAscent || 0, desT = mt.actualBoundingBoxDescent || 0, dyT = (ascT - desT) / 2;
     for (var h = 0; h < 12; h++) {
-      var ah = h / 12 * TAU - Math.PI / 2, rr = rc * 1.05 + R * .02;
+      var ah = h / 12 * TAU - Math.PI / 2, rr = rc * 1.05;
       ctx.save(); ctx.translate(Math.cos(ah) * rr, Math.sin(ah) * rr); ctx.rotate(ah + Math.PI / 2);
-      ctx.fillText(ROMAN[h], 0, 0); ctx.restore();
+      ctx.fillText(ROMAN[h], 0, dyT); ctx.restore();
     }
+    ctx.textBaseline = 'middle';
     ctx.restore();
     // кольцо рун, вращается навстречу
     ctx.save(); ctx.rotate(-t * .012);
