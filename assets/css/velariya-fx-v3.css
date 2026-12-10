@@ -380,3 +380,17 @@ html { overflow-x: hidden; }
 @keyframes fsRing { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 @media (max-width: 960px) { .fmt-scene { width: 96px; } }
 @media (prefers-reduced-motion: reduce) { .fmt-scene * { animation: none !important; } .fmt-write .fs-ln { stroke-dashoffset: 0; } }
+
+/* Отзывы и «Стоимость»: приглушённые фоновые видео по смыслу (Pexels, правка 11.12) */
+.review-card.has-bg-video { position: relative; overflow: hidden; isolation: isolate; }
+.review-card .review-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: .42; filter: saturate(.85); }
+.review-card.has-bg-video::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 14, 12, .86) 0%, rgba(20, 14, 12, .72) 55%, rgba(20, 14, 12, .45) 82%, rgba(20, 14, 12, .8) 100%); }
+.review-card.has-bg-video .review-quote { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
+.review-bg[data-src*="otz-rabota"] { object-position: 45% 50%; }
+.review-bg[data-src*="otz-legche"] { object-position: 52% 50%; }
+.review-bg[data-src*="otz-numerologiya"] { object-position: 40% 50%; }
+.review-bg[data-src*="otz-kanal."] { object-position: 50% 50%; }
+.price-card .price-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; opacity: .18; filter: saturate(.7); z-index: 0; pointer-events: none; }
+.price-card > *:not(.price-bg):not(.price-glow) { position: relative; z-index: 1; }
+.topic-video[data-src*="stock/dengi"] { object-position: 62% 50%; }

@@ -361,6 +361,11 @@
   var K = Math.min(3, N); // сколько клонов с каждой стороны (макс. карточек на экране)
   real.slice(-K).forEach(function (c) { var k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.classList.add('is-clone'); track.insertBefore(k, track.firstChild); });
   real.slice(0, K).forEach(function (c) { var k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.classList.add('is-clone'); track.appendChild(k); });
+  // ролики в клонах подгружаем так же лениво, как в настоящих карточках
+  var cio = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { var v = e.target; if (e.isIntersecting) { if (!v.getAttribute('src')) v.src = v.getAttribute('data-src'); var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } else { v.pause(); } });
+  }, { rootMargin: '200px' }) : null;
+  [].forEach.call(track.querySelectorAll('.is-clone video[data-src]'), function (v) { v.removeAttribute('src'); if (cio) cio.observe(v); else v.src = v.getAttribute('data-src'); });
   var pos = K, busy = false;
   if (dotsBox) {
     dotsBox.innerHTML = '';
