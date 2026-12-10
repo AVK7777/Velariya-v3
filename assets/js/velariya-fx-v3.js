@@ -396,3 +396,14 @@
   window.addEventListener('resize', function () { place(false); });
   place(false);
 })();
+
+/* «Решение за вами»: на телефоне увеличение по нажатию, второе нажатие или тап мимо закрывает */
+(function () {
+  var v = document.querySelector('.portrait-video'); if (!v) return;
+  var fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+  function toggle(e) { if (fine.matches && e.type === 'click') return; e.stopPropagation(); v.classList.toggle('is-zoomed'); }
+  v.addEventListener('click', toggle);
+  v.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); v.classList.toggle('is-zoomed'); } });
+  document.addEventListener('click', function () { v.classList.remove('is-zoomed'); });
+  window.addEventListener('scroll', function () { if (!fine.matches) return; v.classList.remove('is-zoomed'); }, { passive: true });
+})();
