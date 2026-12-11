@@ -593,3 +593,20 @@ html { overflow-x: hidden; }
 .flip-card-back { z-index: 5; }
 .flip-card-back .topic-link { position: relative; z-index: 6; cursor: pointer; }
 .form-card.is-picked { box-shadow: 0 0 0 2px rgba(212, 180, 131, .75), 0 10px 40px rgba(0, 0, 0, .35); transition: box-shadow .4s; }
+
+/* «Обучение и опыт» по разделам (11.12): текст и сертификаты рядом, на одной высоте */
+.trust-groups { margin-top: 56px; display: flex; flex-direction: column; }
+.trust-group { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: center; padding: 36px 0; border-top: 1px solid var(--hairline); }
+.trust-group:last-of-type { border-bottom: 1px solid var(--hairline); }
+.tg-title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 34px; line-height: 1.1; color: var(--gold-light); letter-spacing: .02em; }
+.tg-sub { margin: 6px 0 18px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); opacity: .8; }
+.tg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tg-list li { position: relative; padding-left: 22px; font-size: 15px; line-height: 1.6; color: var(--milk); }
+.tg-list li::before { content: "✦"; position: absolute; left: 0; top: 1px; color: var(--gold); font-size: 11px; }
+.tg-list b { font-weight: 600; color: var(--gold-light); }
+.trust-group .cert-gallery { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.trust-group--2 .cert-gallery { grid-template-columns: repeat(2, 1fr); }
+.trust-group .cert-thumb:first-child { grid-column: auto; }
+.tg-note { margin: 22px 0 0; text-align: center; font-size: 15px; color: var(--milk); opacity: .8; }
+@media (max-width: 960px) { .trust-group { grid-template-columns: 1fr; gap: 22px; padding: 28px 0; } }
+@media (max-width: 720px) { .tg-title { font-size: 28px; } .tg-list li { font-size: 16px; } .trust-group .cert-gallery { grid-template-columns: repeat(2, 1fr); gap: 10px; } .tg-note { font-size: 16px; } }
