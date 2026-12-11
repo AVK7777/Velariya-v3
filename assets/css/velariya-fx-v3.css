@@ -539,6 +539,7 @@ html { overflow-x: hidden; }
 .cert-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .cert-thumb { padding: 0; border: 1px solid rgba(212,180,131,.28); border-radius: 12px; overflow: hidden; background: #fff; cursor: zoom-in; display: block; aspect-ratio: 1.414; transition: transform .45s var(--ease-expo, cubic-bezier(.16,1,.3,1)), box-shadow .45s ease, border-color .3s; box-shadow: 0 14px 30px -18px rgba(0,0,0,.8); }
 .cert-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cert-thumb:first-child { grid-column: span 2; }
 .cert-thumb:hover, .cert-thumb:focus-visible { transform: translateY(-4px) rotate(-.6deg); border-color: var(--gold); box-shadow: 0 22px 40px -18px rgba(0,0,0,.9), 0 0 0 1px rgba(243,227,195,.25); }
 .cert-lightbox { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 4vmin; background: rgba(10,7,6,.88); cursor: zoom-out; }
 .cert-lightbox[hidden] { display: none; }
