@@ -331,6 +331,30 @@
       });
       [].forEach.call(document.querySelectorAll('.price-actions, .form-card, .case-card .btn, .site-footer'), function (el) { bio.observe(el); });
     }
+    /* правка 11.12 по аудиту: кнопка не должна закрывать текст. Проверяем, что лежит под местом кнопки:
+       если там заголовок, абзац, пункт списка или кнопка — прячем, пока не прокрутят дальше */
+    var TEXT_TAGS = /^(P|H1|H2|H3|H4|LI|A|BUTTON|SPAN|FIGCAPTION|LABEL|INPUT|SELECT|TEXTAREA|BLOCKQUOTE)$/;
+    var hasText = function (el) {
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.textContent.trim()) return true;
+      return false;
+    };
+    var overText = function () {
+      var r = fab.getBoundingClientRect();
+      if (!r.width) return false;
+      var pad = 6, pts = [[r.left - pad, r.top - pad], [r.right + pad, r.top - pad], [r.left - pad, r.bottom + pad], [r.right + pad, r.bottom + pad], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]];
+      for (var i = 0; i < pts.length; i++) {
+        var list = document.elementsFromPoint(Math.max(0, Math.min(window.innerWidth - 1, pts[i][0])), Math.max(0, Math.min(window.innerHeight - 1, pts[i][1])));
+        for (var j = 0; j < list.length; j++) {
+          var el = list[j];
+          if (el === fab || fab.contains(el)) continue;
+          if (el.closest('.mobile-menu')) continue;
+          if (el.closest('button, a, [tabindex], .faq-item, .flip-card, .review-card')) return true; // и не на кнопках/карточках, которые нажимают
+          if ((TEXT_TAGS.test(el.tagName) && hasText(el)) || el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return true;
+          if (el.tagName === 'SECTION' || el.tagName === 'MAIN' || el.tagName === 'BODY') break;
+        }
+      }
+      return false;
+    };
     var fabTick = false;
     var onScroll = function () {
       if (fabTick) return; fabTick = true;
@@ -339,10 +363,12 @@
         var y = window.scrollY, vh = window.innerHeight;
         var heroEnd = stage ? stage.offsetTop + stage.offsetHeight - vh * .35 : vh;
         var nearContacts = contacts ? contacts.getBoundingClientRect().top < vh * .85 : false;
-        fab.classList.toggle('is-shown', y > heroEnd && !nearContacts && busy.size === 0);
+        var ok = y > heroEnd && !nearContacts && busy.size === 0 && !overText();
+        fab.classList.toggle('is-shown', ok);
       });
     };
-    onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
+    var settle;
+    onScroll(); window.addEventListener('scroll', function () { onScroll(); clearTimeout(settle); settle = setTimeout(onScroll, 180); }, { passive: true });
   }
 
   /* Темы: видео ярче при наведении (компьютер) или когда карточка в центре экрана (телефон) */
@@ -456,4 +482,25 @@
   v.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); v.classList.toggle('is-zoomed'); } });
   document.addEventListener('click', function () { v.classList.remove('is-zoomed'); });
   window.addEventListener('scroll', function () { if (!fine.matches) return; v.classList.remove('is-zoomed'); }, { passive: true });
+})();
+
+/* Сертификаты: увеличение по нажатию */
+(function () {
+  var lb = document.getElementById('certLightbox'); if (!lb) return;
+  var img = lb.querySelector('img'), last = null;
+  var close = function () { lb.hidden = true; img.removeAttribute('src'); document.documentElement.style.overflow = ''; if (last) last.focus(); };
+  [].forEach.call(document.querySelectorAll('.cert-thumb'), function (b) {
+    b.addEventListener('click', function () {
+      last = b; img.src = b.getAttribute('data-full'); img.alt = b.querySelector('img').alt;
+      lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('.cert-close').focus();
+    });
+  });
+  // скриншоты отзывов (в т.ч. в клонах карусели) открываются в том же окне
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.review-shot'); if (!b) return;
+    last = b; img.src = b.getAttribute('data-full'); img.alt = 'Скриншот отзыва';
+    lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('.cert-close').focus();
+  });
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) close(); });
 })();
