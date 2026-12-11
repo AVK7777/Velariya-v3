@@ -4,15 +4,29 @@
    - Млечный Путь: мягкая дымка, рисуется один раз в отдельный буфер;
    - галактика со спиральными рукавами, планеты на орбитах, кольцо часов с римскими цифрами и кольцо рун;
    - на первом экране галактика стоит на месте арки, при прокрутке растёт до ~3/4 экрана и дальше остаётся фоном.
-   Лёгкий режим на телефоне, пауза в скрытой вкладке, prefers-reduced-motion = статичная картинка. */
+   Лёгкий режим на телефоне, пауза в скрытой вкладке, prefers-reduced-motion = статичная картинка.
+   Оптимизация 11.12: неподвижный фон (градиент + Млечный Путь) рисуется один раз на отдельном слое;
+   звёзды галактики рисуются пачками по цвету; кольца цифр и рун заранее рисуются в картинку и только вращаются;
+   на слабых устройствах и при медленных кадрах качество снижается автоматически. */
 (function () {
   var canvas = document.getElementById('skyCanvas');
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext('2d');
+  // неподвижный слой под анимацией: рисуется только при изменении размера окна
+  var bgCanvas = document.createElement('canvas');
+  bgCanvas.id = 'skyCanvasBg'; bgCanvas.setAttribute('aria-hidden', 'true');
+  canvas.parentNode.insertBefore(bgCanvas, canvas);
+  var bctx = bgCanvas.getContext('2d', { alpha: false });
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var small = window.innerWidth < 700;
-  var DPR = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
-  var FPS = small ? 24 : 30;
+  // слабое устройство: мало ядер/памяти или включена экономия трафика
+  var weak = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+    (navigator.connection && navigator.connection.saveData);
+  var lite = !!weak;
+  var dprFor = function () { return Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5); };
+  var DPR = dprFor();
+  var FPS = small || lite ? 24 : 30;
   var W = 0, H = 0;
   var TAU = Math.PI * 2;
   var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
@@ -60,11 +74,11 @@
     stars = [];
     var n = Math.round(clamp(W * H / (small ? 2600 : 2300), 150, small ? 260 : 650));
     for (var i = 0; i < n; i++) {
-      var bright = Math.random() < .035;
+      var bright = Math.random() < .035, col = pickColor();
       var mag = bright ? rnd(1.6, 2.8) : Math.pow(Math.random(), 2.2) * 1.3 + .45;
       stars.push({
         x: Math.random(), y: Math.random(), z: rnd(.2, 1),
-        r: mag, c: pickColor(), a: bright ? rnd(.75, 1) : rnd(.35, .9),
+        r: mag, c: col, a: bright ? rnd(.75, 1) : rnd(.35, .9), fs: 'rgb(' + col.join(',') + ')',
         sp: TAU / rnd(1.6, 4.2), ph: rnd(0, TAU), bright: bright,
         tw: bright ? .35 : rnd(.25, .55)
       });
@@ -106,13 +120,22 @@
       dg.addColorStop(0, 'rgba(0,0,0,.35)'); dg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = dg; g.beginPath(); g.arc(xd, yd, rd, 0, TAU); g.fill();
     }
+    paintBg();
+  };
+  /* Неподвижный слой: глубокий фон неба + Млечный Путь. Рисуется только при изменении размера */
+  var paintBg = function () {
+    var BW = bgCanvas.width, BH = bgCanvas.height;
+    var bg = bctx.createRadialGradient(BW * .7, BH * .35, 0, BW * .7, BH * .35, Math.max(BW, BH));
+    bg.addColorStop(0, '#2a1c1a'); bg.addColorStop(.55, '#1b1214'); bg.addColorStop(1, '#120c0f');
+    bctx.fillStyle = bg; bctx.fillRect(0, 0, BW, BH);
+    if (milky) { bctx.globalAlpha = .9; bctx.drawImage(milky, 0, 0, BW, BH); bctx.globalAlpha = 1; }
   };
 
   /* ---------- Галактика ---------- */
   var gal = [];
   var makeGalaxy = function () {
     gal = [];
-    var n = small ? 1300 : 3200, arms = 3;
+    var n = small || lite ? 1300 : 3200, arms = 3;
     for (var i = 0; i < n; i++) {
       var core = Math.random() < .22;
       var r = core ? Math.pow(Math.random(), 1.8) * .28 : Math.pow(Math.random(), .75) * .95 + .05;
@@ -122,6 +145,16 @@
       var c = r < .25 ? [255, 236, 200] : (tone < .55 ? [200, 215, 255] : (tone < .8 ? [255, 214, 220] : [255, 240, 225]));
       gal.push({ r: r, th: th, s: Math.random() < .08 ? 2 : 1.3, a: rnd(.4, 1) * (core ? 1 : (1.3 - r * .7)), c: c });
     }
+    // пачки одинакового цвета/яркости/размера: одна заливка на пачку вместо 3200 отдельных
+    var map = {};
+    galBuckets = [];
+    gal.forEach(function (p) {
+      var al = Math.round(Math.min(1, p.a) * 8) / 8;
+      var key = p.c.join(',') + '|' + al + '|' + p.s;
+      var b = map[key];
+      if (!b) { b = map[key] = { style: 'rgba(' + p.c.join(',') + ',' + al + ')', s: p.s, pts: [] }; galBuckets.push(b); }
+      b.pts.push(p);
+    });
     // мягкое свечение рукавов: рисуем один раз, потом только вращаем
     var S = 512, m = S / 2;
     disc = document.createElement('canvas'); disc.width = disc.height = S;
@@ -141,7 +174,7 @@
     cg.addColorStop(0, 'rgba(255,222,180,.32)'); cg.addColorStop(1, 'rgba(255,220,180,0)');
     g.fillStyle = cg; g.fillRect(0, 0, S, S);
   };
-  var disc = null;
+  var disc = null, galBuckets = [];
   var PLANETS = [
     { d: .36, s: .022, sp: .5, col: ['#d8cfc4', '#7d746a'] },
     { d: .5, s: .03, sp: .34, col: ['#fff1c9', '#b89356'] },
@@ -151,6 +184,51 @@
   ];
   var ROMAN = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   var RUNES = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'.split('');
+
+  /* Кольца рисуются в отдельные картинки; перерисовываем, только когда размер галактики
+     заметно изменился (при прокрутке первого экрана), иначе просто масштабируем. */
+  var ringCache = null;
+  var ringSprites = function (R) {
+    if (ringCache && Math.abs(R - ringCache.R) / ringCache.R < .07) return ringCache;
+    var rc = R * 1.06, lw = Math.max(1, DPR * .7);
+    // часы: деления и римские цифры
+    var half = Math.ceil(rc * 1.13 + 4), c1 = document.createElement('canvas');
+    c1.width = c1.height = half * 2;
+    var g = c1.getContext('2d'); g.translate(half, half); g.lineWidth = lw;
+    g.strokeStyle = 'rgba(233,207,159,.32)';
+    g.beginPath(); g.arc(0, 0, rc, 0, TAU); g.stroke();
+    g.beginPath(); g.arc(0, 0, rc * 1.1, 0, TAU); g.stroke();
+    g.beginPath();
+    for (var m = 0; m < 60; m++) {
+      var ang = m / 60 * TAU, l = m % 5 === 0 ? rc * .05 : rc * .022;
+      g.moveTo(Math.cos(ang) * rc, Math.sin(ang) * rc); g.lineTo(Math.cos(ang) * (rc - l), Math.sin(ang) * (rc - l));
+    }
+    g.stroke();
+    g.fillStyle = 'rgba(233,207,159,.55)';
+    g.font = '500 ' + Math.max(9 * DPR, R * .07) + 'px "Cormorant Garamond", Georgia, serif';
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    // цифры ровно посередине между кольцами rc и rc*1.1: центрируем по реальной высоте букв
+    var mt = g.measureText('VIII'), ascT = mt.actualBoundingBoxAscent || 0, desT = mt.actualBoundingBoxDescent || 0, dyT = (ascT - desT) / 2;
+    for (var h = 0; h < 12; h++) {
+      var ah = h / 12 * TAU - Math.PI / 2, rr = rc * 1.05;
+      g.save(); g.translate(Math.cos(ah) * rr, Math.sin(ah) * rr); g.rotate(ah + Math.PI / 2);
+      g.fillText(ROMAN[h], 0, dyT); g.restore();
+    }
+    // руны
+    var rr2 = rc * 1.22, fs = Math.max(8 * DPR, R * .05), half2 = Math.ceil(rr2 + fs + 4), c2 = document.createElement('canvas');
+    c2.width = c2.height = half2 * 2;
+    var g2 = c2.getContext('2d'); g2.translate(half2, half2);
+    g2.fillStyle = 'rgba(233,207,159,.42)';
+    g2.font = fs + 'px "Segoe UI Historic", "Noto Sans Runic", serif';
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    for (var u = 0; u < RUNES.length; u++) {
+      var au = u / RUNES.length * TAU;
+      g2.save(); g2.translate(Math.cos(au) * rr2, Math.sin(au) * rr2); g2.rotate(au + Math.PI / 2);
+      g2.fillText(RUNES[u], 0, 0); g2.restore();
+    }
+    ringCache = { R: R, clock: c1, runes: c2 };
+    return ringCache;
+  };
 
   var drawGalaxy = function (cx, cy, R, t, alpha) {
     if (alpha <= .01 || R < 10) return;
@@ -171,14 +249,19 @@
       ctx.restore();
     }
     // звёзды рукавов, внутренние вращаются быстрее
-    for (var i = 0; i < gal.length; i++) {
-      var p = gal[i];
-      var a = p.th + t * (p.r < .28 ? .1 : .06);
-      var x = Math.cos(a) * p.r * R, y = Math.sin(a) * p.r * R * tilt;
-      var X = cx + x * cr - y * sr, Y = cy + x * sr + y * cr;
-      ctx.fillStyle = 'rgba(' + p.c[0] + ',' + p.c[1] + ',' + p.c[2] + ',' + (p.a * alpha) + ')';
-      ctx.fillRect(X, Y, p.s * DPR, p.s * DPR);
+    ctx.globalAlpha = alpha;
+    for (var bi = 0; bi < galBuckets.length; bi++) {
+      var bk = galBuckets[bi], ps0 = bk.s * DPR, pts = bk.pts;
+      ctx.fillStyle = bk.style; ctx.beginPath();
+      for (var i = 0; i < pts.length; i++) {
+        var p = pts[i];
+        var a = p.th + t * (p.r < .28 ? .1 : .06);
+        var x = Math.cos(a) * p.r * R, y = Math.sin(a) * p.r * R * tilt;
+        ctx.rect(cx + x * cr - y * sr, cy + x * sr + y * cr, ps0, ps0);
+      }
+      ctx.fill();
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     // орбиты и планеты
     ctx.lineWidth = Math.max(1, DPR * .7);
@@ -203,40 +286,14 @@
       if (pl.ring) { ctx.beginPath(); ctx.ellipse(X, Y, ps * 1.9, ps * .55, rot - .3, 0, Math.PI); ctx.stroke(); }
       ctx.globalAlpha = 1; ctx.lineWidth = Math.max(1, DPR * .7);
     });
-    // кольцо часов: деления и римские цифры
-    var rc = R * 1.06;
+    // кольца часов и рун: заранее нарисованы в картинки, здесь только поворот
+    var rc = R * 1.06, rs = ringSprites(R);
     ctx.translate(cx, cy);
-    ctx.save(); ctx.rotate(t * .02);
-    ctx.strokeStyle = 'rgba(233,207,159,' + (.32 * alpha) + ')';
-    ctx.beginPath(); ctx.arc(0, 0, rc, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, rc * 1.1, 0, TAU); ctx.stroke();
-    for (var m = 0; m < 60; m++) {
-      var ang = m / 60 * TAU, l = m % 5 === 0 ? rc * .05 : rc * .022;
-      ctx.beginPath(); ctx.moveTo(Math.cos(ang) * rc, Math.sin(ang) * rc); ctx.lineTo(Math.cos(ang) * (rc - l), Math.sin(ang) * (rc - l)); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(233,207,159,' + (.55 * alpha) + ')';
-    ctx.font = '500 ' + Math.max(9 * DPR, R * .07) + 'px "Cormorant Garamond", Georgia, serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    // цифры ровно посередине между кольцами rc и rc*1.1: центрируем по реальной высоте букв
-    var mt = ctx.measureText('VIII'), ascT = mt.actualBoundingBoxAscent || 0, desT = mt.actualBoundingBoxDescent || 0, dyT = (ascT - desT) / 2;
-    for (var h = 0; h < 12; h++) {
-      var ah = h / 12 * TAU - Math.PI / 2, rr = rc * 1.05;
-      ctx.save(); ctx.translate(Math.cos(ah) * rr, Math.sin(ah) * rr); ctx.rotate(ah + Math.PI / 2);
-      ctx.fillText(ROMAN[h], 0, dyT); ctx.restore();
-    }
-    ctx.textBaseline = 'middle';
-    ctx.restore();
-    // кольцо рун, вращается навстречу
-    ctx.save(); ctx.rotate(-t * .012);
-    var rr2 = rc * 1.22;
-    ctx.fillStyle = 'rgba(233,207,159,' + (.42 * alpha) + ')';
-    ctx.font = Math.max(8 * DPR, R * .05) + 'px "Segoe UI Historic", "Noto Sans Runic", serif';
-    for (var u = 0; u < RUNES.length; u++) {
-      var au = u / RUNES.length * TAU;
-      ctx.save(); ctx.translate(Math.cos(au) * rr2, Math.sin(au) * rr2); ctx.rotate(au + Math.PI / 2);
-      ctx.fillText(RUNES[u], 0, 0); ctx.restore();
-    }
-    ctx.restore();
+    ctx.globalAlpha = alpha;
+    var k1 = rs.clock.width / 2, sc = R / rs.R;
+    ctx.save(); ctx.rotate(t * .02); ctx.scale(sc, sc); ctx.drawImage(rs.clock, -k1, -k1); ctx.restore();
+    ctx.save(); ctx.rotate(-t * .012); ctx.scale(sc, sc); ctx.drawImage(rs.runes, -rs.runes.width / 2, -rs.runes.height / 2); ctx.restore();
+    ctx.globalAlpha = 1;
     ctx.restore();
   };
 
@@ -260,6 +317,7 @@
     }
     // после первого экрана — фон, приглушённый
     var after = clamp((vh - st.bottom) / (vh * .6), 0, 1);
+    pastHero = after > .99;
     res.x = lerp(sx, vw * .5, t); res.y = lerp(sy, vh * .5, t);
     res.R = lerp(sR, endR, t);
     res.a = lerp(1, .9, t) * lerp(1, .3, after);
@@ -268,16 +326,13 @@
 
   /* ---------- Кадр ---------- */
   var start = performance.now(), last = 0, running = false;
+  var pastHero = false; // после первого экрана небо — тихий фон: 20 кадров/с хватает, глаз разницы не видит
   var scrollY0 = 0;
   var draw = function (now) {
     var t = reduce ? 12 : (now - start) / 1000;
+    var t0 = performance.now();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    // глубокий фон неба
-    var bg = ctx.createRadialGradient(W * .7, H * .35, 0, W * .7, H * .35, Math.max(W, H));
-    bg.addColorStop(0, '#2a1c1a'); bg.addColorStop(.55, '#1b1214'); bg.addColorStop(1, '#120c0f');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    if (milky) { ctx.globalAlpha = .9; ctx.drawImage(milky, 0, 0, W, H); ctx.globalAlpha = 1; }
     // звёзды
     var sy = window.scrollY || 0;
     ctx.globalCompositeOperation = 'lighter';
@@ -293,14 +348,26 @@
         ctx.globalAlpha = 1;
       } else {
         var rr = s.r * DPR * .5;
-        ctx.fillStyle = 'rgba(' + s.c[0] + ',' + s.c[1] + ',' + s.c[2] + ',' + al + ')';
+        ctx.globalAlpha = al; ctx.fillStyle = s.fs;
         if (rr < .9) ctx.fillRect(x, y, rr * 2, rr * 2);
         else { ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill(); }
       }
     }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
     var g = galaxyPlace();
     drawGalaxy(g.x * DPR, g.y * DPR, g.R * DPR, t, g.a);
+    watchSpeed(performance.now() - t0);
+  };
+  /* Если кадры рисуются медленно (слабая видеокарта), переходим в лёгкий режим */
+  var slowN = 0, sampleN = 0;
+  var watchSpeed = function (ms) {
+    if (lite || reduce) return;
+    sampleN++; if (ms > 14) slowN++;
+    if (sampleN >= 40) {
+      if (slowN > 14) { lite = true; FPS = 24; DPR = dprFor(); gal = []; ringCache = null; resize(true); }
+      sampleN = slowN = 0;
+    }
   };
   // Небо видно сквозь все секции; не рисуем, только если страница вне секций
   var seen = 1;
@@ -315,28 +382,46 @@
   var loop = function (now) {
     if (!running) return;
     requestAnimationFrame(loop);
-    if (!seen || now - last < 1000 / FPS) return;
+    if (!seen || now - last < 1000 / (pastHero ? Math.min(FPS, 20) : FPS)) return;
     last = now; draw(now);
   };
-  var resize = function () {
-    small = window.innerWidth < 700;
-    W = Math.round(window.innerWidth * DPR); H = Math.round(window.innerHeight * DPR);
+  /* Высота холста = 100vh (на телефоне это высота без адресной строки не меняется при прокрутке),
+     поэтому появление/скрытие адресной строки больше не перестраивает небо заново. */
+  var lastCssW = 0, lastCssH = 0;
+  var resize = function (force) {
+    var box = canvas.getBoundingClientRect();
+    var cw = Math.round(box.width || window.innerWidth), chh = Math.round(box.height || window.innerHeight);
+    if (force !== true && cw === lastCssW && Math.abs(chh - lastCssH) < 2) return;
+    lastCssW = cw; lastCssH = chh;
+    small = cw < 700;
+    W = Math.round(cw * DPR); H = Math.round(chh * DPR);
     canvas.width = W; canvas.height = H;
+    bgCanvas.width = cw; bgCanvas.height = chh;
     makeStars(); makeMilky();
-    if (!gal.length) makeGalaxy();
+    if (!gal.length && !deferGal) makeGalaxy();
     draw(performance.now());
   };
+  var deferGal = false;
   var rT;
   window.addEventListener('resize', function () { clearTimeout(rT); rT = setTimeout(resize, 150); }, { passive: true });
-  resize();
-  if (reduce) {
-    window.addEventListener('scroll', function () { requestAnimationFrame(function () { draw(performance.now()); }); }, { passive: true });
-  } else {
-    running = true; requestAnimationFrame(loop);
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) running = false;
-      else if (!running) { running = true; requestAnimationFrame(loop); }
-    });
-  }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { draw(performance.now()); });
+  /* Запуск по частям, чтобы не держать браузер при открытии страницы:
+     сначала фон и звёзды, следующим шагом галактика, потом анимация */
+  var boot = function () {
+    deferGal = true; resize(true); deferGal = false;   // галактику строим отдельным шагом
+    setTimeout(function () {
+      if (!gal.length) makeGalaxy();
+      draw(performance.now());
+      if (reduce) {
+        window.addEventListener('scroll', function () { requestAnimationFrame(function () { draw(performance.now()); }); }, { passive: true });
+      } else {
+        running = true; requestAnimationFrame(loop);
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) running = false;
+          else if (!running) { running = true; requestAnimationFrame(loop); }
+        });
+      }
+    }, 0);
+  };
+  if ('requestIdleCallback' in window) requestIdleCallback(boot, { timeout: 300 }); else setTimeout(boot, 30);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ringCache = null; draw(performance.now()); });
 })();

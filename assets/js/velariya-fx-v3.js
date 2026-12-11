@@ -62,7 +62,7 @@
     var heroPh = stage.querySelector('.hero-phoenix'), heroCap = stage.querySelector('.hero-arch-caption');
     var heroFades = stage.querySelectorAll('.hero-arch .tarot-back, .hero-arch-glow');
     var archFrame = stage.querySelector('.hero-arch');
-    var visible = true, running = false;
+    var visible = true, running = false; var lastKey = '';
     var frame = function () {
       if (!visible) { running = false; return; }
       mouse.x = lerp(mouse.x, mouse.tx, .06); mouse.y = lerp(mouse.y, mouse.ty, .06);
@@ -70,6 +70,10 @@
       var vh = window.innerHeight, vw = window.innerWidth;
       var scrolled = clamp(-rect.top, 0, Math.max(1, rect.height));
       var p = pinnedMode ? clamp(scrolled / (rect.height - vh), 0, 1) : 0;
+      // ничего не изменилось (страница стоит, мышь не двигается) — не трогаем стили, браузер отдыхает
+      var key = scrolled.toFixed(1) + '|' + mouse.x.toFixed(3) + '|' + mouse.y.toFixed(3) + '|' + vw + 'x' + vh;
+      if (key === lastKey) { requestAnimationFrame(frame); return; }
+      lastKey = key;
 
       layers.forEach(function (el) {
         var d = parseFloat(el.getAttribute('data-depth')) || 0;
@@ -124,6 +128,21 @@
     }, { threshold: .1 });
     vids.forEach(function (v) { v.muted = true; vio.observe(v); });
   }
+  /* Обложки видео грузим заранее, но только когда до видео осталось ~1,5 экрана (раньше грузились все сразу) */
+  var posters = [].slice.call(document.querySelectorAll('video[data-poster]'));
+  var setPoster = function (v) { if (v.getAttribute('data-poster')) { v.poster = v.getAttribute('data-poster'); v.removeAttribute('data-poster'); } };
+  if ('IntersectionObserver' in window) {
+    // следим за секцией целиком: в карусели отзывов карточки скрыты сбоку, их обложки нужны все сразу
+    var pio2 = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        [].forEach.call(en.target.querySelectorAll('video[data-poster]'), setPoster);
+        pio2.unobserve(en.target);
+      });
+    }, { rootMargin: '1200px 0px' });
+    var hosts = [];
+    posters.forEach(function (v) { var h = v.closest('section') || v.parentNode; if (hosts.indexOf(h) < 0) { hosts.push(h); pio2.observe(h); } });
+  } else { posters.forEach(setPoster); }
 
 
   /* ---------- Карты Уэйта в первом экране: случайная карта из 78 при наведении ---------- */
@@ -276,6 +295,7 @@
   prisms.forEach(function (el, idx) {
     if (el.classList.contains('prism')) return;
     var label = el.innerHTML;
+    if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', el.textContent.replace(/\s+/g, ' ').trim()); // имя кнопки для поисковиков и экранных дикторов
     el.classList.add('prism');
     el.innerHTML = '<span class="prism-sizer">' + label + '</span><span class="prism-inner" aria-hidden="true">' +
       '<span class="face face-0">' + label + '</span><span class="face face-1">' + label + '</span><span class="face face-2">' + label + '</span></span>';
@@ -299,17 +319,42 @@
   });
 
   /* ---------- Плавающая кнопка ---------- */
-  var fab = null;
+  // правка 11.12: кнопка «Написать» на телефоне появляется после первого экрана и прячется, когда рядом свои кнопки
+  var fab = document.querySelector('.mobile-float-cta');
   var contacts = document.getElementById('kontakty');
   if (fab) {
+    var busy = new Set();
+    if ('IntersectionObserver' in window) {
+      var bio = new IntersectionObserver(function (en) {
+        en.forEach(function (e) { if (e.isIntersecting) busy.add(e.target); else busy.delete(e.target); });
+        onScroll();
+      });
+      [].forEach.call(document.querySelectorAll('.price-actions, .form-card, .case-card .btn, .site-footer'), function (el) { bio.observe(el); });
+    }
+    var fabTick = false;
     var onScroll = function () {
-      var y = window.scrollY, vh = window.innerHeight;
-      var heroEnd = stage ? stage.offsetTop + stage.offsetHeight - vh * .5 : vh;
-      var nearContacts = contacts ? contacts.getBoundingClientRect().top < vh * .85 : false;
-      fab.classList.toggle('is-shown', y > heroEnd && !nearContacts);
+      if (fabTick) return; fabTick = true;
+      requestAnimationFrame(function () {
+        fabTick = false;
+        var y = window.scrollY, vh = window.innerHeight;
+        var heroEnd = stage ? stage.offsetTop + stage.offsetHeight - vh * .35 : vh;
+        var nearContacts = contacts ? contacts.getBoundingClientRect().top < vh * .85 : false;
+        fab.classList.toggle('is-shown', y > heroEnd && !nearContacts && busy.size === 0);
+      });
     };
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true });
   }
+
+  /* Темы: видео ярче при наведении (компьютер) или когда карточка в центре экрана (телефон) */
+  var flips = [].slice.call(document.querySelectorAll('.flip-card'));
+  if (!finePointer && 'IntersectionObserver' in window) {
+    var lio = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { e.target.classList.toggle('is-lit', e.isIntersecting); });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    flips.forEach(function (c) { lio.observe(c); });
+  }
+  // карта переворачивается нажатием; на компьютере, когда мышь ушла, возвращается лицом
+  if (finePointer) flips.forEach(function (c) { c.addEventListener('mouseleave', function () { c.classList.remove('flipped'); }); });
 
   /* ---------- Искры у арок ---------- */
   [].slice.call(document.querySelectorAll('[data-sparks]')).forEach(function (host) {
