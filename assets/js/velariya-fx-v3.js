@@ -483,3 +483,18 @@
   document.addEventListener('click', function () { v.classList.remove('is-zoomed'); });
   window.addEventListener('scroll', function () { if (!fine.matches) return; v.classList.remove('is-zoomed'); }, { passive: true });
 })();
+
+/* Сертификаты: увеличение по нажатию */
+(function () {
+  var lb = document.getElementById('certLightbox'); if (!lb) return;
+  var img = lb.querySelector('img'), last = null;
+  var close = function () { lb.hidden = true; img.removeAttribute('src'); document.documentElement.style.overflow = ''; if (last) last.focus(); };
+  [].forEach.call(document.querySelectorAll('.cert-thumb'), function (b) {
+    b.addEventListener('click', function () {
+      last = b; img.src = b.getAttribute('data-full'); img.alt = b.querySelector('img').alt;
+      lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('.cert-close').focus();
+    });
+  });
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) close(); });
+})();
