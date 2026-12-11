@@ -560,3 +560,31 @@ html { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) { .cert-thumb, .cert-lightbox img { transition: none; animation: none; } }
 .trust-note { margin: 22px auto 0; max-width: 640px; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 20px; line-height: 1.45; color: var(--gold-light); opacity: .9; }
 @media (max-width: 720px) { .trust-note { font-size: 18px; } }
+
+/* Отзывы по скриншотам (11.12): тема, подпись и кнопка «Скриншот» */
+.review-card { display: flex; flex-direction: column; }
+.review-tag { align-self: flex-start; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--gold, #d9b26a); border: 1px solid rgba(217, 178, 106, .45); background: rgba(20, 14, 10, .45); }
+.review-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 14px; }
+.review-foot .review-attr { margin: 0; }
+.review-shot { flex: none; font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+  color: var(--milk, #f4ece0); background: rgba(255, 255, 255, .06); border: 1px solid rgba(244, 236, 224, .35); transition: background .2s, border-color .2s; }
+.review-shot::before { content: "◱ "; color: var(--gold, #d9b26a); }
+.review-shot:hover, .review-shot:focus-visible { background: rgba(217, 178, 106, .18); border-color: rgba(217, 178, 106, .7); }
+.review-bg[data-src*="otz-god"] { object-position: 50% 50%; }
+
+/* Бегущая строка с фактами (11.12), идея с vitavirtus.com */
+.facts-marquee { position: relative; z-index: 2; overflow: hidden; padding: 16px 0; margin: 0;
+  border-top: 1px solid rgba(212, 180, 131, .35); border-bottom: 1px solid rgba(212, 180, 131, .35);
+  background: linear-gradient(90deg, rgba(18, 12, 9, .78), rgba(38, 26, 19, .82), rgba(18, 12, 9, .78));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.facts-track { display: flex; width: max-content; animation: factsRun 46s linear infinite; will-change: transform; }
+.facts-marquee:hover .facts-track { animation-play-state: paused; }
+.facts-list { display: flex; flex: none; margin: 0; padding: 0; list-style: none; }
+.facts-list li { flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 22px; white-space: nowrap; font-size: 16px; color: var(--milk); opacity: .92; }
+.facts-list li::after { content: "✦"; margin-left: 22px; color: var(--gold); font-size: 12px; opacity: .8; }
+.facts-list b { font-family: var(--font-display); font-weight: 600; font-size: 22px; letter-spacing: .02em;
+  background: linear-gradient(180deg, #f3dfb4, #c9a063); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes factsRun { to { transform: translateX(-50%); } }
+@media (max-width: 720px) { .facts-marquee { padding: 12px 0; } .facts-list li { font-size: 15px; padding: 0 16px; } .facts-list li::after { margin-left: 16px; } .facts-list b { font-size: 19px; } .facts-track { animation-duration: 38s; } }
+@media (prefers-reduced-motion: reduce) { .facts-track { animation: none; width: auto; } .facts-list { flex-wrap: wrap; justify-content: center; row-gap: 8px; } .facts-list[aria-hidden] { display: none; } .facts-marquee { -webkit-mask-image: none; mask-image: none; } }

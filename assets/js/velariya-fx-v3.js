@@ -495,6 +495,12 @@
       lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('.cert-close').focus();
     });
   });
+  // скриншоты отзывов (в т.ч. в клонах карусели) открываются в том же окне
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.review-shot'); if (!b) return;
+    last = b; img.src = b.getAttribute('data-full'); img.alt = 'Скриншот отзыва';
+    lb.hidden = false; document.documentElement.style.overflow = 'hidden'; lb.querySelector('.cert-close').focus();
+  });
   lb.addEventListener('click', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) close(); });
 })();
