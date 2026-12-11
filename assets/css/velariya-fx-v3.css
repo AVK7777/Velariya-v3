@@ -588,3 +588,9 @@ html { overflow-x: hidden; }
 @keyframes factsRun { to { transform: translateX(-50%); } }
 @media (max-width: 720px) { .facts-marquee { padding: 12px 0; } .facts-list li { font-size: 15px; padding: 0 16px; } .facts-list li::after { margin-left: 16px; } .facts-list b { font-size: 19px; } .facts-track { animation-duration: 38s; } }
 @media (prefers-reduced-motion: reduce) { .facts-track { animation: none; width: auto; } .facts-list { flex-wrap: wrap; justify-content: center; row-gap: 8px; } .facts-list[aria-hidden] { display: none; } .facts-marquee { -webkit-mask-image: none; mask-image: none; } }
+
+/* Темы: на перевёрнутой карте клики получает оборот (кнопка «Разобрать мою ситуацию») */
+.flip-card.flipped .flip-card-front { pointer-events: none; }
+.flip-card-back { z-index: 5; }
+.flip-card-back .topic-link { position: relative; z-index: 6; cursor: pointer; }
+.form-card.is-picked { box-shadow: 0 0 0 2px rgba(212, 180, 131, .75), 0 10px 40px rgba(0, 0, 0, .35); transition: box-shadow .4s; }

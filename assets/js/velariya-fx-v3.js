@@ -504,3 +504,25 @@
   lb.addEventListener('click', close);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !lb.hidden) close(); });
 })();
+
+/* Темы: «Разобрать мою ситуацию» ведёт к форме заявки и сразу выбирает эту тему (11.12) */
+(function () {
+  var form = document.getElementById('requestForm'), sel = document.getElementById('fTopic');
+  [].forEach.call(document.querySelectorAll('.topic-link'), function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var card = a.closest('.flip-card'), t = card && card.querySelector('.topic-title');
+      if (sel && t) { var v = t.textContent.trim(); [].forEach.call(sel.options, function (o) { if (o.value === v) sel.value = v; }); }
+      var target = form || document.getElementById('kontakty'); if (!target) return;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+      if (card) card.classList.remove('flipped');
+      if (form) {
+        form.classList.add('is-picked'); setTimeout(function () { form.classList.remove('is-picked'); }, 2600);
+        var first = form.querySelector('input, textarea');
+        if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }, reduce ? 0 : 700);
+      }
+      if (history.replaceState) history.replaceState(null, '', '#kontakty');
+    });
+  });
+})();
