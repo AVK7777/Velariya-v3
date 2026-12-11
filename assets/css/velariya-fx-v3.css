@@ -558,3 +558,5 @@ html { overflow-x: hidden; }
   .cert-gallery { gap: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .cert-thumb, .cert-lightbox img { transition: none; animation: none; } }
+.trust-note { margin: 22px auto 0; max-width: 640px; text-align: center; font-family: var(--font-display); font-style: italic; font-size: 20px; line-height: 1.45; color: var(--gold-light); opacity: .9; }
+@media (max-width: 720px) { .trust-note { font-size: 18px; } }
