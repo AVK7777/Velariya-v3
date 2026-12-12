@@ -77,7 +77,7 @@
 
       layers.forEach(function (el) {
         var d = parseFloat(el.getAttribute('data-depth')) || 0;
-        var y = pinnedMode ? -p * vh * d * .6 : -scrolled * d * .5;
+        var y = pinnedMode ? -p * vh * d * .6 : 0; // на телефоне без сдвига: иначе арка наезжает на кнопки (12.12)
         var mx = mouse.x * 8 * d * 2, my = mouse.y * 8 * d * 2;
         var extra = '';
         if (el.classList.contains('hero-cards')) {

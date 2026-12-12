@@ -610,3 +610,16 @@ html { overflow-x: hidden; }
 .tg-note { margin: 22px 0 0; text-align: center; font-size: 15px; color: var(--milk); opacity: .8; }
 @media (max-width: 960px) { .trust-group { grid-template-columns: 1fr; gap: 22px; padding: 28px 0; } }
 @media (max-width: 720px) { .tg-title { font-size: 28px; } .tg-list li { font-size: 16px; } .trust-group .cert-gallery { grid-template-columns: repeat(2, 1fr); gap: 10px; } .tg-note { font-size: 16px; } }
+
+/* Телефон (12.12): карты на первом экране меньше и внутри арки, не перекрывают друг друга */
+@media (max-width: 720px) {
+  .hero-arch .tarot-card-back { width: 78px; height: 134px; padding: 5px; }
+  .hero-arch .tarot-card-circle { width: 26px; height: 26px; }
+  .hero-arch .tarot-1 { top: 64px; left: 10px; right: auto; bottom: auto; transform: rotate(-9deg); }
+  .hero-arch .tarot-2 { top: 92px; right: 10px; left: auto; bottom: auto; transform: rotate(8deg); }
+  .hero-arch .tarot-3 { bottom: 34px; right: 34px; left: auto; top: auto; transform: rotate(-6deg); }
+  .hero-arch .tarot-back.is-open { transform: rotate(0deg) scale(1.7) !important; }
+}
+/* Раскрытый пример консультации и ответы в «Частых вопросах» помещаются целиком */
+.case-card.open .case-body { max-height: 3000px; }
+.faq-item.open .faq-answer, .faq-item.active .faq-answer { max-height: 1200px; }
